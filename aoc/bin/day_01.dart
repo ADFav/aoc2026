@@ -1,4 +1,4 @@
-import 'package:day_01/read_file.dart';
+import 'package:aoc/read_file.dart';
 
 final isSample = false;
 
