@@ -1,86 +1,55 @@
-import 'dart:ffi';
-import 'dart:developer';
-
 import 'package:aoc/read_file.dart';
 
-final isSample = false;
-final day = 2;
+const isSample = false;
+const day = 2;
+
+const colors = 'roygbv';
 
 void main(List<String> arguments) {
-  print("Part 1: ${part1()}");
-  print("Part 2: ${part2()}");
+  print('Part 1: ${part1()}');
+  print('Part 2: ${part2()}');
 }
 
-final colors = "roygbv";
-
-Map<String, Map<String, int>> moveCache = {};
-
+/// Steps needed to go forward from [from] to [to] around the color wheel.
+/// Moving to the same color takes a full lap.
 int move(String from, String to) {
-  if (from == to) {
-    return colors.length;
-  }
-  if (moveCache[from]?.containsKey(to) == true) {
-    return moveCache[from]![to] ?? -1;
-  }
-  if (!moveCache.containsKey(from)) {
-    moveCache[from] = {};
-  }
-  moveCache[from]![to] =
-      (colors.indexOf(to) - colors.indexOf(from)) % colors.length;
-  return moveCache[from]![to] ?? -1;
+  final steps = (colors.indexOf(to) - colors.indexOf(from)) % colors.length;
+  return steps == 0 ? colors.length : steps;
 }
 
-String part1() {
-  List<String> lines = readFile(day, isSample);
-  String line = lines[0];
+int part1() {
+  final line = readFile(day, isSample).first;
 
-  var position = "r";
+  var position = 'r';
   var result = 0;
-  for (var idx = 0; idx < line.length; idx++) {
-    result += move(position, line[idx]);
-    position = line[idx];
+  for (final color in line.split('')) {
+    result += move(position, color);
+    position = color;
   }
-
-  return result.toString();
+  return result;
 }
 
-String part2() {
-  String line = readFile(day, isSample)[0];
+int part2() {
+  final line = readFile(day, isSample).first;
 
-  Map<String, int> colorCount = {};
-  line
-      .split("")
-      .forEach((color) => colorCount[color] = (colorCount[color] ?? 0) + 1);
-
-  print(colorCount);
-
-  var position = "r";
-  var result = 0;
-  // for (var i = 0; i < 5; i++) {
-  while (colorCount.keys.length > 0) {
-    print(colorCount);
-    print(colorCount.keys.length);
-    print("still not empty");
-    result += (colorCount[position] ?? 0) * colors.length;
-    print(result);
-    colorCount.remove(position);
-    var maxDistance = -1;
-    var destinationColor = "";
-
-    void setMaxDistance(String color) {
-      var distance = move(position, color);
-      if (distance > maxDistance) {
-        maxDistance = distance;
-        destinationColor = color;
-      }
-    }
-
-    colorCount.keys.forEach(setMaxDistance);
-    result += move(position, destinationColor);
-    colorCount[destinationColor] = (colorCount[destinationColor] ?? 1) - 1;
-    position = destinationColor;
+  final counts = <String, int>{};
+  for (final color in line.split('')) {
+    counts.update(color, (n) => n + 1, ifAbsent: () => 1);
   }
-  result += (colorCount[position] ?? 0) * colors.length;
 
-  return result.toString();
+  var position = 'r';
+  // Each occurrence of the current color costs a full lap.
+  var result = (counts.remove(position) ?? 0) * colors.length;
+
+  while (counts.isNotEmpty) {
+    // Go to the farthest remaining color (the first one wins a tie).
+    final next = counts.keys.reduce(
+      (best, color) =>
+          move(position, color) > move(position, best) ? color : best,
+    );
+    // One step lands on the first occurrence, and each other occurrence is a full lap.
+    result += move(position, next) + (counts.remove(next)! - 1) * colors.length;
+    position = next;
+  }
+  return result;
 }
