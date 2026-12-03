@@ -1,95 +1,58 @@
-import 'dart:developer';
-
 import 'package:aoc/read_file.dart';
 
 const isSample = false;
 const day = 3;
 
+typedef Point = (int x, int y);
+
 void main(List<String> arguments) {
-  print('Part 1: ${part1()}');
-  print('Part 2: ${part2()}');
+  final points = parsePoints(readFile(day, isSample));
+  print('Part 1: ${part1(points)}');
+  print('Part 2: ${part2(points)}');
 }
 
-class Vertex {
-  int x = -1;
-  int y = -1;
+/// Coordinates of every `#`, in reading order (row by row, left to right).
+List<Point> parsePoints(List<String> lines) => [
+  for (final (y, line) in lines.indexed)
+    for (final (x, char) in line.split('').indexed)
+      if (char == '#') (x, y),
+];
 
-  Vertex(this.x, this.y);
-}
-
-int part1() {
-  final lines = readFile(day, isSample);
-  final height = lines.length;
-  final width = lines.first.length;
-
-  final vertices = <Vertex>[];
-
-  for (int y = 0; y < height; y++) {
-    final spaces = lines[y].split("");
-    for (int x = 0; x < width; x++) {
-      if (spaces[x] == "#") {
-        vertices.add(Vertex(x, y));
-      }
-    }
-  }
-
-  final positionMap = <Record, Vertex>{};
-  vertices.forEach((vertex) => positionMap[(vertex.x, vertex.y)] = vertex);
-
+/// Counts axis-aligned squares with a `#` at every corner.
+int part1(List<Point> points) {
+  final occupied = points.toSet();
   var result = 0;
-  for (var idx = 0; idx < vertices.length; idx++) {
-    var v1 = vertices[idx];
-    for (var jdx = idx + 1; jdx < vertices.length; jdx++) {
-      var v2 = vertices[jdx];
-      if (v1.y != v2.y) {
-        break;
-      }
-      final width = v2.x - v1.x;
-      if (positionMap[(v1.x, v1.y + width)] != null &&
-          positionMap[(v1.x + width, v1.y + width)] != null) {
-        result += 1;
+
+  for (final (i, (x1, y1)) in points.indexed) {
+    // Every later point in the same row could be the top-right corner.
+    for (final (x2, y2) in points.skip(i + 1)) {
+      if (y2 != y1) break;
+      final side = x2 - x1;
+      if (occupied.contains((x1, y1 + side)) &&
+          occupied.contains((x2, y1 + side))) {
+        result++;
       }
     }
   }
-
   return result;
 }
 
-int part2() {
-  final lines = readFile(day, isSample);
-  final height = lines.length;
-  final width = lines.first.length;
-
-  final vertices = <Vertex>[];
-
-  for (int y = 0; y < height; y++) {
-    final spaces = lines[y].split("");
-    for (int x = 0; x < width; x++) {
-      if (spaces[x] == "#") {
-        vertices.add(Vertex(x, y));
-      }
-    }
-  }
-
-  final positionMap = <Record, Vertex>{};
-  vertices.forEach((vertex) => positionMap[(vertex.x, vertex.y)] = vertex);
-
+/// Counts squares at any angle with a `#` at every corner.
+int part2(List<Point> points) {
+  final occupied = points.toSet();
   var result = 0;
-  for (var idx = 0; idx < vertices.length; idx++) {
-    var v1 = vertices[idx];
-    for (var jdx = idx + 1; jdx < vertices.length; jdx++) {
-      var v2 = vertices[jdx];
-      final dx = v2.x - v1.x;
-      final dy = v2.y - v1.y;
 
-      final v3_pos = (v2.x - dy, v2.y + dx);
-      final v4_pos = (v1.x - dy, v1.y + dx);
-
-      if (positionMap[v3_pos] != null && positionMap[v4_pos] != null) {
-        result += 1;
+  for (final (i, (x1, y1)) in points.indexed) {
+    for (final (x2, y2) in points.skip(i + 1)) {
+      // Treat p1 -> p2 as one side and turn it 90° to get the other two corners.
+      final dx = x2 - x1;
+      final dy = y2 - y1;
+      if (occupied.contains((x2 - dy, y2 + dx)) &&
+          occupied.contains((x1 - dy, y1 + dx))) {
+        result++;
       }
     }
   }
-
+  // Each square is found from two of its sides.
   return result ~/ 2;
 }
